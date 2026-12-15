@@ -222,7 +222,18 @@ class YuqueClient:
         user_id = (self.get_user() or {}).get('id')
         if not user_id:
             return []
-        return self.get_json(f'/users/{user_id}/groups') or []
+        # Yuque fixes the group page size at 100 and only accepts an offset for pagination.
+        path = f'/users/{user_id}/groups'
+        page = self.get_json(path) or []
+        groups = list(page)
+        while len(page) == 100:
+            try:
+                page = self.get_json(path, params={'offset': len(groups)}) or []
+            except YuqueApiError as e:
+                logger.warning(f'Yuque group listing stopped after {len(groups)} groups: {e}')
+                break
+            groups.extend(page)
+        return groups
 
     def list_group_repos(self, login, max_items=None):
         """列出某个团队的知识库（仅文档型）"""

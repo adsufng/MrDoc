@@ -120,10 +120,7 @@ class YuqueSource(BaseSource):
         doc_type = item.get('type') or ''
         if doc_type and doc_type != 'Doc':
             return False
-        status = item.get('status') or ''
-        if status and status != '1':
-            return False
-        return True
+        return item.get('status') in (None, '', 1, '1')
 
     def iter_pages(self, space_key, max_pages=None):
         # 文档列表/详情/目录均以数字 ID 定位知识库与文档
@@ -135,9 +132,7 @@ class YuqueSource(BaseSource):
         parent_map = self._toc_parent_map(book_id)
         count = 0
 
-        for item in self.client.list_docs(book_id, max_items=max_pages):
-            if max_pages and count >= max_pages:
-                return
+        for item in self.client.list_docs(book_id):
             if not self._is_importable(item):
                 continue
 
@@ -174,6 +169,8 @@ class YuqueSource(BaseSource):
                 source_url=f'{self.client.web_base}/{namespace}/{slug}' if slug else '',
                 attachments=attachments,
             )
+            if max_pages and count >= max_pages:
+                return
 
     def fetch_attachment(self, attachment):
         return self.client.download(attachment.download_url)
